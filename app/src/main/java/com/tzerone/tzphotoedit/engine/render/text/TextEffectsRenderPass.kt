@@ -40,7 +40,7 @@ internal fun TextLayerRenderer.renderTextLayerImpl(
     val basePaint = sc.textPaint
     configureTextPaint(basePaint, context, layer, mainAlpha)
     val info = computeTextLayout(layer, basePaint, sc)
-    val isCurved = layer.curve != 0
+    val isCurved = kotlin.math.abs(layer.effectiveCurve()) > 0.001f
     val geom = if (!isCurved) getOrBuildTextVectorGeometry(layer, info, basePaint, sc) else null
     val canUsePureVectorFx = geom != null && !geom.vectorPath.isEmpty && geom.fallbackRuns.isEmpty()
 

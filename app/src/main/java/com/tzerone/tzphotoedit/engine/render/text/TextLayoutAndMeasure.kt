@@ -477,7 +477,7 @@ internal data class TextLayoutInfo(
 )
 
 internal fun TextLayerRenderer.computeTextLayoutImpl(layer: TextLayer, basePaint: TextPaint, sc: RenderScratch): TextLayoutInfo {
-    val isCurved = layer.curve != 0
+    val isCurved = kotlin.math.abs(layer.effectiveCurve()) > 0.001f
     val padCenterShiftX = (layer.paddingLeft - layer.paddingRight) * 0.5f
 
     if (isCurved) {

@@ -311,34 +311,58 @@ object TzPhotoEditRenderer {
             val focal = ThreeDProjectionMath.recommendedFocalDistance(layer.width, layer.height, depth)
             val isPersp = tdConfig?.viewMode != ThreeDViewMode.OBLIQUE
 
-            val interactive = useLayerCache && RenderCacheManager.isInteractiveDrag
-            val zoomTier = (RenderZoomTierMath.quantizeDisplayZoom(displayZoom) * 4f).roundToInt()
+            val isFastMotion = useLayerCache && (RenderCacheManager.isInteractiveDrag || RenderCacheManager.isViewportZooming)
+            // Coarse 2-tier zoom bucketing matches Native3DLayerComposite so pinch-zoom never misses cache on every frame
+            val zoomTier = if (displayZoom > 1.6f) 2 else 1
             val settledKey = buildNative3DCacheKey(layer, interactive = false, zoomTier = zoomTier)
             val fastKey = buildNative3DCacheKey(layer, interactive = true, zoomTier = zoomTier)
+            val fallbackSig = "${(layer.rotX * 10f).roundToInt()},${(layer.rotY * 10f).roundToInt()}|${if (tdConfig?.enabled == true) tdConfig.depth else 0},${tdConfig?.angle ?: 0},${tdConfig?.viewMode?.ordinal ?: 0},${if (tdConfig?.simulateLighting == true) 1 else 0}"
+            var glScaleX = 1f
+            var glScaleY = 1f
 
             val glRender: Cached3DRender? = if (!useLayerCache) {
                 renderNative3DObjectUncached(context, layer, interactive = false, sc = sc, displayZoom = displayZoom)
             } else {
                 val cachedSettled = RenderPools.threeDRenderCache.get(settledKey)?.takeIf { !it.bmp.isRecycled }
                 if (cachedSettled != null) {
+                    RenderPools.threeDDragFallbackCache.put(layer.id, RenderPools.Cached3DFallback(cachedSettled, layer.width, layer.height, fallbackSig))
                     cachedSettled
-                } else if (interactive) {
+                } else if (isFastMotion) {
                     val cachedFast = RenderPools.threeDRenderCache.get(fastKey)?.takeIf { !it.bmp.isRecycled }
-                    cachedFast ?: renderNative3DObjectUncached(context, layer, interactive = true, sc = sc, displayZoom = displayZoom)?.also {
-                        RenderPools.threeDRenderCache.put(fastKey, it)
+                    if (cachedFast != null) {
+                        RenderPools.threeDDragFallbackCache.put(layer.id, RenderPools.Cached3DFallback(cachedFast, layer.width, layer.height, fallbackSig))
+                        cachedFast
+                    } else {
+                        val fb = RenderPools.threeDDragFallbackCache.get(layer.id)
+                            ?.takeIf { !it.render.bmp.isRecycled && it.sig == fallbackSig && it.layerW > 0.5f && it.layerH > 0.5f }
+                        if (fb != null) {
+                            glScaleX = layer.width.coerceAtLeast(0.5f) / fb.layerW
+                            glScaleY = layer.height.coerceAtLeast(0.5f) / fb.layerH
+                            fb.render
+                        } else {
+                            renderNative3DObjectUncached(context, layer, interactive = true, sc = sc, displayZoom = displayZoom)?.also {
+                                RenderPools.threeDRenderCache.put(fastKey, it)
+                                RenderPools.threeDDragFallbackCache.put(layer.id, RenderPools.Cached3DFallback(it, layer.width, layer.height, fallbackSig))
+                            }
+                        }
                     }
                 } else {
                     val cachedFast = RenderPools.threeDRenderCache.get(fastKey)?.takeIf { !it.bmp.isRecycled }
                     val fastReady = cachedFast ?: renderNative3DObjectUncached(context, layer, interactive = true, sc = sc, displayZoom = displayZoom)?.also {
                         RenderPools.threeDRenderCache.put(fastKey, it)
                     }
+                    if (fastReady != null) {
+                        RenderPools.threeDDragFallbackCache.put(layer.id, RenderPools.Cached3DFallback(fastReady, layer.width, layer.height, fallbackSig))
+                    }
                     RenderCacheManager.submitAsyncTask("gl3d_settle|$settledKey") {
+                        if (RenderCacheManager.isInteractiveDrag || RenderCacheManager.isViewportZooming) return@submitAsyncTask
                         if (RenderPools.threeDRenderCache.get(settledKey)?.bmp?.isRecycled == false) {
                             return@submitAsyncTask
                         }
                         val workerScratch = RenderPools.scratch()
                         renderNative3DObjectUncached(context, layer, interactive = false, sc = workerScratch, displayZoom = displayZoom)?.let { full ->
                             RenderPools.threeDRenderCache.put(settledKey, full)
+                            RenderPools.threeDDragFallbackCache.put(layer.id, RenderPools.Cached3DFallback(full, layer.width, layer.height, fallbackSig))
                         }
                     }
                     fastReady
@@ -469,10 +493,10 @@ object TzPhotoEditRenderer {
                 glPaint.alpha = (255f * alphaFactor).roundToInt().coerceIn(0, 255)
                 ShadowAndEmbossRenderer.applyLayerBlendModeToPaint(glPaint, layer.blendMode)
                 sc.rectF.set(
-                    glRender.worldLeft,
-                    glRender.worldTop,
-                    glRender.worldLeft + glRender.worldWidth,
-                    glRender.worldTop + glRender.worldHeight
+                    glRender.worldLeft * glScaleX,
+                    glRender.worldTop * glScaleY,
+                    (glRender.worldLeft + glRender.worldWidth) * glScaleX,
+                    (glRender.worldTop + glRender.worldHeight) * glScaleY
                 )
                 canvas.drawBitmap(glRender.bmp, null, sc.rectF, glPaint)
                 ShadowAndEmbossRenderer.clearLayerBlendMode(glPaint)

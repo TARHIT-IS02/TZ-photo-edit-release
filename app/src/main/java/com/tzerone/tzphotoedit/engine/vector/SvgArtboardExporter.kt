@@ -349,7 +349,7 @@ internal fun SvgVectorCodec.generateSvgForArtboardImpl(
                 val strokeAttrs = svgStrokeAttrs(layer.stroke)
                 val filterAttr = nextShadowFilter(layer.shadow)
                 val fontFam = xmlEscape(layer.fontName.ifBlank { "sans-serif" })
-                val metaAttrs = " data-tz-font=\"$fontFam\" data-tz-size=\"${fmt(fSize)}\" data-tz-align=\"${layer.align}\" data-tz-line-spacing=\"${fmt(layer.lineSpacing)}\" data-tz-letter-spacing=\"${fmt(layer.letterSpacing)}\" data-tz-curve=\"${layer.curve}\" data-tz-bold=\"${layer.bold}\" data-tz-italic=\"${layer.italic}\" data-tz-text-as-outlines=\"$textAsOutlines\""
+                val metaAttrs = " data-tz-font=\"$fontFam\" data-tz-size=\"${fmt(fSize)}\" data-tz-align=\"${layer.align}\" data-tz-line-spacing=\"${fmt(layer.lineSpacing)}\" data-tz-letter-spacing=\"${fmt(layer.letterSpacing)}\" data-tz-curve=\"${layer.effectiveCurve()}\" data-tz-bold=\"${layer.bold}\" data-tz-italic=\"${layer.italic}\" data-tz-text-as-outlines=\"$textAsOutlines\""
                 val lines = layer.text.split("\n")
                 if (lines.size <= 1) {
                     val escaped = xmlEscape(layer.text)

@@ -90,16 +90,19 @@ internal object QuotesPopupDialog {
         }
         root.addView(contentCol)
 
-        // Header bar (matches StylesBrowserDialog height & styling)
+        // Header bar with clean symmetrical selector buttons
+        val headerBtnH = dpPx(34)
+        val langBtnW = dpPx(68)
+        val catBtnW = (popupW - dpPx(176)).coerceIn(dpPx(116), dpPx(150))
         val header = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                dpPx(48)
+                dpPx(52)
             )
             setBackgroundColor(ThemeManager.panelSecondaryBg(dark))
-            setPadding(dpPx(14), 0, dpPx(12), 0)
+            setPadding(dpPx(14), 0, dpPx(14), 0)
         }
         val titleTv = TextView(context).apply {
             text = "QUOTES"
@@ -110,14 +113,14 @@ internal object QuotesPopupDialog {
         }
         val langSlot = FrameLayout(context).apply {
             layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { marginEnd = dpPx(6) }
+                langBtnW,
+                headerBtnH
+            ).apply { marginEnd = dpPx(8) }
         }
         val catSlot = FrameLayout(context).apply {
             layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
+                catBtnW,
+                headerBtnH
             )
         }
         header.addView(titleTv)
@@ -239,22 +242,23 @@ internal object QuotesPopupDialog {
             currentCategory = firstCat
             val dd = categoryDropdown
             if (dd == null) {
-                val maxCatWidthPx = (popupW - dpPx(170)).coerceAtLeast(dpPx(104))
                 val ctrl = CompactDropdown.create(
                     context = context,
                     items = items,
                     initialId = firstCat,
                     align = CompactDropdown.PopupAlign.END,
-                    wrapTriggerText = true,
-                    maxTriggerWidthPx = maxCatWidthPx,
+                    triggerTextSizeSp = 12.5f,
+                    wrapTriggerText = false,
                     typefaceResolver = dropdownTypefaceResolver
                 ) { picked ->
                     currentCategory = picked.id
                     renderQuotes(loadedQuotesMap[picked.id].orEmpty())
                 }
+                ctrl.trigger.minimumHeight = headerBtnH
+                ctrl.trigger.setPadding(dpPx(10), 0, dpPx(8), 0)
                 categoryDropdown = ctrl
                 catSlot.removeAllViews()
-                catSlot.addView(ctrl.trigger)
+                catSlot.addView(ctrl.trigger, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
             } else {
                 dd.setItems(items, firstCat)
             }
@@ -291,13 +295,16 @@ internal object QuotesPopupDialog {
             items = langItems,
             initialId = "0",
             align = CompactDropdown.PopupAlign.END,
-            wrapTriggerText = true,
+            triggerTextSizeSp = 12.5f,
+            wrapTriggerText = false,
             typefaceResolver = dropdownTypefaceResolver
         ) { picked ->
             currentLang = picked.id.toIntOrNull() ?: 0
             populateCategories()
         }
-        langSlot.addView(langCtrl.trigger)
+        langCtrl.trigger.minimumHeight = headerBtnH
+        langCtrl.trigger.setPadding(dpPx(10), 0, dpPx(8), 0)
+        langSlot.addView(langCtrl.trigger, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
 
         btnClose.setOnClickListener { dialog.dismiss() }
         dialog.setOnDismissListener {

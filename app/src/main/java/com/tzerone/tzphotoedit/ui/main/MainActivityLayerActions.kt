@@ -240,7 +240,7 @@ internal fun MainActivity.fitSelectedLayerToArtboardImpl() {
                 height = safeH,
                 fontSize = scaledFont
             )
-            if (layer.curve == 0) {
+            if (kotlin.math.abs(layer.effectiveCurve()) <= 0.001f) {
                 TzPhotoEditRenderer.remeasureTextLayer(updated, layer, this)
                     .copy(x = newX, y = newY)
             } else {

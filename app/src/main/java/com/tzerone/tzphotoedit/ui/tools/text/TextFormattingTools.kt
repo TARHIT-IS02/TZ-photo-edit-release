@@ -383,9 +383,9 @@ internal fun ToolPanelHost.buildTextCurveToolUi(body: LinearLayout, sel: CanvasL
     var advanceMode = tl.curveDecimal != 0f
 
     fun applyCurveFloat(value: Float) {
-        val clamped = value.coerceIn(-100f, 100f)
+        val clamped = (kotlin.math.round(value * 10f) / 10f).coerceIn(-100f, 100f)
         val intPart = kotlin.math.truncate(clamped).toInt()
-        val decPart = clamped - intPart.toFloat()
+        val decPart = kotlin.math.round((clamped - intPart.toFloat()) * 10f) / 10f
         updateTargetLayersLive { cur ->
             if (cur is TextLayer) {
                 TzPhotoEditRenderer.remeasureTextLayer(

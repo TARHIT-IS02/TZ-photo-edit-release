@@ -317,7 +317,7 @@ internal fun ToolPanelHost.buildRelSizeToolUi(body: LinearLayout, sel: CanvasLay
                         width = targetW,
                         height = targetH
                     )
-                    if (maintainRatio && cur.curve == 0) {
+                    if (maintainRatio && kotlin.math.abs(cur.effectiveCurve()) <= 0.001f) {
                         val (_, measuredH) = TzPhotoEditRenderer.measureWrappedTextBounds(probe, targetW, context)
                         probe.copy(height = measuredH)
                     } else {

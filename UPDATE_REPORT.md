@@ -539,3 +539,15 @@
   - Updated `ThreeDShadowRenderer.kt` to use fast `420f` working resolution during **both** `isInteractiveDrag` **and** `isViewportZooming` (previously pinch-zooming regenerated `1440px` 3D shadows on every frame).
   - Updated `FlatAndMaskedLayerRenderer.kt` to skip heavy async cache rebuilds while `isViewportZooming` is active.
 - Retains all v33–v54 updates intact (including Rotate Copy vertical quantity handle sliding smoothly along dashed track in single & multi-select, Pathfinder hidden on single shape, Texture max-5 Recent cards with close buttons & 4 sections removed, Text Bending `Normal | Advance` `0.1°` mode, Text Spacing exact `104dp` zero-scroll unclipped layout, Bezier blank layer fix, Color Palette flush top 3 tabs, Mask 8-point auto-sync & reset, Fonts blue active tabs, and My Projects `'Displayed'` blue highlight).
+
+## v56
+- **Text Curve `-0.9..+0.9` Dead-Zone Fix**:
+  - Replaced remaining integer `layer.curve != 0` / `layer.curve == 0` checks with `kotlin.math.abs(layer.effectiveCurve()) > 0.001f` / `<= 0.001f` in `TextLayoutAndMeasure.kt:480`, `TextEffectsRenderPass.kt:43`, `MainActivityLayerActions.kt:243`, and `PositionSizeOpacityTools.kt:320`.
+  - Updated `SvgArtboardExporter.kt:352` to emit `layer.effectiveCurve()`.
+  - Rounded `intPart`/`decPart` to exact `0.1` increments in `TextFormattingTools.kt` (`buildTextCurveToolUi`) to eliminate IEEE-754 drift around `0.0`.
+- **3D Image / 3D Shape / 3D Text / 3D Shadow Resize & Zoom Smoothness Fix (Root Cause)**:
+  - Added `RenderPools.Cached3DFallback` and `threeDDragFallbackCache` (zero extra bitmap allocation; reuses cached `Cached3DRender` bitmaps) with matching `evictAll()` / `trimToSize()` hooks in `RenderScratch.kt`.
+  - In `TzPhotoEditRenderer.kt`, included `RenderCacheManager.isViewportZooming` in `isFastMotion`, switched native 3D `zoomTier` to coarse 2-tier bucketing (`if (displayZoom > 1.6f) 2 else 1`) matching `Native3DLayerComposite`, served scaled `threeDDragFallbackCache` frames during active resize/drag/zoom instead of synchronously calling `renderNative3DObjectUncached(...)` on the UI thread, and deferred `gl3d_settle` background rebuilds while dragging or zooming.
+- **Quotes Popup Header Selector Buttons (`EN`/`BN` & Category)**:
+  - Updated `QuotesPopupDialog.kt` header bar to `52dp` height with balanced `14dp` outer padding and `8dp` gap.
+  - Set both `EN`/`BN` (`68×34dp`) and Category (`116..150dp × 34dp`, responsive to popup width) trigger buttons to uniform fixed height `34dp`, `12.5sp` bold text, `wrapTriggerText = false`, and symmetrical padding without altering dropdown menu internals.

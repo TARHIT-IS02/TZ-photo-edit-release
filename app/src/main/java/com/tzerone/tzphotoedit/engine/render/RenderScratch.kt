@@ -169,11 +169,18 @@ internal object RenderPools {
         override fun sizeOf(key: String, value: Bitmap): Int =
             if (value.isRecycled) 1 else (value.byteCount / 1024).coerceAtLeast(1)
     }
+    data class Cached3DFallback(
+        val render: Cached3DRender,
+        val layerW: Float,
+        val layerH: Float,
+        val sig: String
+    )
     private val threeDRenderCacheKb = (heapKb / 8).coerceIn(12288, 57344)
     val threeDRenderCache = object : LruCache<String, Cached3DRender>(threeDRenderCacheKb) {
         override fun sizeOf(key: String, value: Cached3DRender): Int =
             if (value.bmp.isRecycled) 1 else (value.bmp.byteCount / 1024).coerceAtLeast(1)
     }
+    val threeDDragFallbackCache = LruCache<String, Cached3DFallback>(24)
     private val threeDFrontCacheKb = (heapKb / 12).coerceIn(8192, 32768)
     val threeDFrontCache = object : LruCache<String, CachedFrontSurface>(threeDFrontCacheKb) {
         override fun sizeOf(key: String, value: CachedFrontSurface): Int =
@@ -348,6 +355,7 @@ internal object RenderPools {
         layerRenderCache.evictAll()
         dragFallbackLayerCache.evictAll()
         threeDRenderCache.evictAll()
+        threeDDragFallbackCache.evictAll()
         threeDFrontCache.evictAll()
         glMeshCache.evictAll()
         extrudedOriginCache.evictAll()
@@ -369,6 +377,7 @@ internal object RenderPools {
         dominantColorCache.evictAll()
         bgBlurCache.evictAll()
         threeDRenderCache.evictAll()
+        threeDDragFallbackCache.evictAll()
         threeDFrontCache.evictAll()
         glMeshCache.evictAll()
         BlurEngine.clearCache()
@@ -439,6 +448,7 @@ internal object RenderPools {
             dominantColorCache.evictAll()
             bgBlurCache.evictAll()
             threeDRenderCache.evictAll()
+            threeDDragFallbackCache.evictAll()
             threeDFrontCache.evictAll()
             glMeshCache.evictAll()
             BlurEngine.clearCache()
@@ -453,6 +463,7 @@ internal object RenderPools {
             layerRenderCache.trimToSize(maxLayerCacheKb / 2)
             dragFallbackLayerCache.trimToSize((maxLayerCacheKb / 4).coerceAtLeast(5120))
             threeDRenderCache.trimToSize((threeDRenderCacheKb / 4).coerceAtLeast(3072))
+            threeDDragFallbackCache.trimToSize(6)
             threeDFrontCache.trimToSize((threeDFrontCacheKb / 4).coerceAtLeast(2048))
             BitmapPool.trimTo(8 * 1024 * 1024)
         }
