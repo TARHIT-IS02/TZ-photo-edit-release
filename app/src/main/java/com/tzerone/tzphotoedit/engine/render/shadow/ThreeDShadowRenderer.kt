@@ -108,7 +108,7 @@ internal fun ShadowAndEmbossRenderer.renderThreeDShadowWithPresetImpl(
             val isExporting = exportDim > 0
             val capDim = when {
                 isExporting -> exportDim.toFloat().coerceIn(1440f, 3200f)
-                RenderCacheManager.isInteractiveDrag -> 480f
+                RenderCacheManager.isInteractiveDrag || RenderCacheManager.isViewportZooming -> 420f
                 else -> 1440f
             }
             val silMax = max(silAlphaBmp.width, silAlphaBmp.height).coerceAtLeast(1)

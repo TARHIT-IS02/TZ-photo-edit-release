@@ -701,7 +701,7 @@ class BottomStripController(
                         "position" -> addStripAction(R.drawable.ic_position, entry.label, toolKey = "position") { maybeHideStyles(); optionExpandController.openTool("position", "Position") }
                         "rel_position" -> addStripAction(R.drawable.ic_rel_position, entry.label, toolKey = "rel_position") { maybeHideStyles(); optionExpandController.openTool("rel_position", "Relative Position") }
                         "fit_size" -> addStripAction(R.drawable.ic_fit_screen, entry.label) { maybeHideStyles(); callbacks.fitSelectedLayerToArtboard() }
-                        "shape_boolean" -> if (!isMulti) {
+                        "shape_boolean" -> if (isMulti) {
                             addStripAction(R.drawable.ic_boolean_intersect, entry.label, toolKey = "shape_boolean") { maybeHideStyles(); optionExpandController.openTool("shape_boolean", "Pathfinder") }
                         }
                         "shape_builder" -> if (isMulti) {
@@ -907,7 +907,7 @@ class BottomStripController(
                             "layer_radius" -> if (anyShape) {
                                 addStripAction(R.drawable.ic_radius, entry.label, toolKey = "layer_radius") { optionExpandController.openTool("layer_radius", "Corner Radius") }
                             }
-                            "shape_boolean" -> if (!isMulti && sel != null && VectorBooleanEngine.isBooleanSupported(sel)) {
+                            "shape_boolean" -> if (isMulti && anyShape) {
                                 addStripAction(R.drawable.ic_boolean_intersect, entry.label, toolKey = "shape_boolean") { optionExpandController.openTool("shape_boolean", "Pathfinder") }
                             }
                             "shape_split_grid" -> if (!isMulti && sel is ShapeLayer) addStripAction(R.drawable.ic_split_grid, entry.label, toolKey = "shape_split_grid") { optionExpandController.openTool("shape_split_grid", "Split Into Grid") }

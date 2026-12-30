@@ -442,7 +442,8 @@ internal object ShapeAndVectorRenderer {
             tdPaint.reset()
             tdPaint.flags = Paint.ANTI_ALIAS_FLAG
             val depth = layer.threeD.depth.coerceAtLeast(1)
-            val stride = 1
+            val isFastMotion = RenderPools.exportRenderMaxDim.get() == null && (com.tzerone.tzphotoedit.engine.RenderCacheManager.isInteractiveDrag || com.tzerone.tzphotoedit.engine.RenderCacheManager.isViewportZooming)
+            val stride = if (isFastMotion) (depth / 18).coerceIn(2, 4) else 1
             val isPersp = layer.threeD.viewMode == ThreeDViewMode.PERSPECTIVE
             val focal = ThreeDProjectionMath.recommendedFocalDistance(layer.width, layer.height, depth)
             val slices = ThreeDProjectionMath.computeExtrusionSlices(

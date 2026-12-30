@@ -359,7 +359,7 @@ internal fun TzPhotoEditRenderer.computeCachedLayerBoundsImpl(layer: CanvasLayer
         is TextLayer -> {
             val extraText = max(24f, layer.fontSize * 0.45f)
             padL += extraText; padR += extraText; padT += extraText; padB += extraText
-            if (layer.curve != 0) {
+            if (layer.effectiveCurve() != 0f) {
                 val curvePad = layer.width * 0.6f + layer.height
                 padL += curvePad; padR += curvePad; padT += curvePad; padB += curvePad
             }

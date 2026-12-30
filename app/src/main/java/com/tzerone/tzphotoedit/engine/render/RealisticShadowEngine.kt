@@ -785,7 +785,7 @@ internal object RealisticShadowEngine {
     }
 
     private fun buildLayerVisualKey(layer: CanvasLayer): String = when (layer) {
-        is TextLayer -> "T|${layer.id}|${layer.text.hashCode()}|${layer.fontName}|${layer.fontSize.toInt()}|${layer.width.toInt()}x${layer.height.toInt()}|${layer.bold}|${layer.italic}|${layer.curve}|${layer.stroke.enabled}:${layer.stroke.width.toInt()}|${GradientCropMath.cacheKey(layer.gradientCrop, 64, 64).hashCode()}|${layer.gradientCrop.enabled}"
+        is TextLayer -> "T|${layer.id}|${layer.text.hashCode()}|${layer.fontName}|${layer.fontSize.toInt()}|${layer.width.toInt()}x${layer.height.toInt()}|${layer.bold}|${layer.italic}|${layer.effectiveCurve()}|${layer.stroke.enabled}:${layer.stroke.width.toInt()}|${GradientCropMath.cacheKey(layer.gradientCrop, 64, 64).hashCode()}|${layer.gradientCrop.enabled}"
         is ShapeLayer -> "S|${layer.id}|${layer.shapeLabel.name}|${layer.width.toInt()}x${layer.height.toInt()}|${layer.cornerRadius}|${layer.stroke.enabled}:${layer.stroke.width.toInt()}|${GradientCropMath.cacheKey(layer.gradientCrop, 64, 64).hashCode()}|${layer.gradientCrop.enabled}"
         is ImageLayer -> "I|${layer.id}|${layer.uriString.hashCode()}|${layer.width.toInt()}x${layer.height.toInt()}|${layer.flipH}|${layer.flipV}|${layer.circularCrop}|${layer.removeColorEnabled}|${layer.eraserStrokes.size}|${layer.shapeMask.enabled}|${layer.maskEnabled}|${GradientCropMath.cacheKey(layer.gradientCrop, 64, 64).hashCode()}|${layer.gradientCrop.enabled}"
         else -> layer.id

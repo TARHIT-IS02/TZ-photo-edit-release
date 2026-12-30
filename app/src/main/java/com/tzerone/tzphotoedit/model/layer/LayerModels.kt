@@ -80,6 +80,7 @@ data class TextLayer(
     val letterSpacing: Float = 0f,
     val lineSpacing: Float = 1.15f,
     val curve: Int = 0, // -100..100
+    val curveDecimal: Float = 0f, // fractional precision (-0.9..0.9) for Advance bending mode
     val paddingLeft: Float = 12f,
     val paddingRight: Float = 12f,
     val fillType: FillType = AppDefaults.DEFAULT_SHAPE_FILL_TYPE,
@@ -129,6 +130,8 @@ data class TextLayer(
     val radialRepeat: RadialRepeatConfig = RadialRepeatConfig()
 ) : CanvasLayer() {
     fun effectiveFillColor(): Int = if (fillType == FillType.NONE) Color.TRANSPARENT else if (colorEnabled) color else Color.WHITE
+
+    fun effectiveCurve(): Float = curve.toFloat() + curveDecimal
 
     fun effectiveFillType(): FillType = when {
         fillType == FillType.NONE -> FillType.NONE

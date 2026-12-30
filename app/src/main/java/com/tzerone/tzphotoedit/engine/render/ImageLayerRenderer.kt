@@ -612,7 +612,8 @@ internal object ImageLayerRenderer {
                 ep.reset()
                 ep.flags = Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG
                 val depth = layer.threeD.depth.coerceAtLeast(1)
-                val stride = 1
+                val isFastMotion = RenderPools.exportRenderMaxDim.get() == null && (RenderCacheManager.isInteractiveDrag || RenderCacheManager.isViewportZooming)
+                val stride = if (isFastMotion) (depth / 18).coerceIn(2, 4) else 1
                 val isPersp = layer.threeD.viewMode == ThreeDViewMode.PERSPECTIVE
                 val focal = ThreeDProjectionMath.recommendedFocalDistance(drawW, drawH, depth)
                 val slices = ThreeDProjectionMath.computeExtrusionSlices(

@@ -232,7 +232,7 @@ internal fun TextLayerRenderer.renderTextLayerImpl(
             append('|').append((layer.letterSpacing * 100f).roundToInt())
             append('|').append((layer.lineSpacing * 100f).roundToInt())
             append('|').append(layer.align).append('|').append(layer.width.roundToInt())
-            append('|').append(layer.curve)
+            append('|').append(layer.effectiveCurve())
             append('|').append(silW).append('x').append(silH)
         }
         textSilAlpha = RenderPools.contourMaskCache.get(silKey)?.takeIf { !it.isRecycled } ?: run {
@@ -474,7 +474,8 @@ internal fun TextLayerRenderer.renderTextLayerImpl(
         configureTextPaint(tdPaint, context, layer, mainAlpha)
         tdPaint.shader = null
         val depth = layer.threeD.depth.coerceAtLeast(1)
-        val stride = 1
+        val isFastMotion = RenderPools.exportRenderMaxDim.get() == null && (com.tzerone.tzphotoedit.engine.RenderCacheManager.isInteractiveDrag || com.tzerone.tzphotoedit.engine.RenderCacheManager.isViewportZooming)
+        val stride = if (isFastMotion) (depth / 18).coerceIn(2, 4) else 1
         val isPersp = layer.threeD.viewMode == ThreeDViewMode.PERSPECTIVE
         val focal = ThreeDProjectionMath.recommendedFocalDistance(layer.width, layer.height, depth)
         val slices = ThreeDProjectionMath.computeExtrusionSlices(

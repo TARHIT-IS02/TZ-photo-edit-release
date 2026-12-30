@@ -22,7 +22,7 @@ import kotlin.math.sin
 
 internal fun TextLayerRenderer.resolveTextLinesImpl(layer: TextLayer, paint: Paint, wrapWidth: Float? = null): List<String> {
     val paragraphs = layer.text.split("\n").ifEmpty { listOf(" ") }
-    val maxW = wrapWidth?.takeIf { it > 0.5f && layer.curve == 0 } ?: return paragraphs
+    val maxW = wrapWidth?.takeIf { it > 0.5f && layer.effectiveCurve() == 0f } ?: return paragraphs
     val out = mutableListOf<String>()
     for (para in paragraphs) {
         if (para.isEmpty()) {
@@ -93,7 +93,7 @@ internal fun TextLayerRenderer.computeCenteredTextMetricsImpl(
     for (para in rawParagraphs) {
         rawMaxW = max(rawMaxW, basePaint.measureText(para.ifEmpty { " " }))
     }
-    val lines = if (forceUnwrapped || layer.curve != 0) {
+    val lines = if (forceUnwrapped || layer.effectiveCurve() != 0f) {
         rawParagraphs
     } else {
         val availTextW = (wrapWidthOverride ?: (layer.width - padAndMargin)).coerceAtLeast(basePaint.measureText("W"))
@@ -252,7 +252,7 @@ internal fun TextLayerRenderer.computeCenteredTextMetricsImpl(
 }
 
 internal fun TextLayerRenderer.isTextWrappedImpl(layer: TextLayer, context: Context? = null): Boolean {
-    if (layer.curve != 0) return false
+    if (layer.effectiveCurve() != 0f) return false
     val sc = RenderPools.scratch()
     val paint = sc.auxTextPaint
     configureTextPaint(paint, context, layer, alphaOverride = 255)
@@ -267,7 +267,7 @@ internal fun TextLayerRenderer.isTextWrappedImpl(layer: TextLayer, context: Cont
 }
 
 internal fun TextLayerRenderer.remeasurePreservingWrapImpl(updated: TextLayer, prevLayer: TextLayer, context: Context? = null): TextLayer {
-    val (nw, nh) = if (updated.curve == 0 && isTextWrapped(prevLayer, context)) {
+    val (nw, nh) = if (updated.effectiveCurve() == 0f && isTextWrapped(prevLayer, context)) {
         measureWrappedTextBounds(updated, prevLayer.width, context)
     } else {
         measureTextBounds(updated, context)
@@ -287,7 +287,7 @@ internal fun TextLayerRenderer.measureTextBoundsImpl(layer: TextLayer, context: 
     val symPadX = max(2f, layer.fontSize * 0.03f) + strokePad
     val symPadY = max(2f, layer.fontSize * 0.04f) + strokePad
     val padAndMargin = layer.paddingLeft + layer.paddingRight
-    if (layer.curve != 0) {
+    if (layer.effectiveCurve() != 0f) {
         val info = computeTextLayout(layer, paint, sc)
         val curveSpanX = max(info.effW, max(abs(info.inkLeft), abs(info.inkRight)) * 2f)
         val curveSpanY = max(info.effH, max(abs(info.inkTop), abs(info.inkBottom)) * 2f)
@@ -329,7 +329,7 @@ internal fun TextLayerRenderer.measureWrappedTextBoundsImpl(layer: TextLayer, ta
     val sc = RenderPools.scratch()
     val paint = sc.auxTextPaint
     configureTextPaint(paint, context, layer, alphaOverride = 255)
-    if (layer.curve != 0) {
+    if (layer.effectiveCurve() != 0f) {
         return measureTextBounds(layer, context)
     }
     val strokePad = if (layer.stroke.enabled) {
@@ -492,17 +492,18 @@ internal fun TextLayerRenderer.computeTextLayoutImpl(layer: TextLayer, basePaint
         val startY = -totalTextH / 2f - fm.ascent
         val flatText = layer.text.replace("\n", " ")
 
-        val radius = (1800f / abs(layer.curve).coerceAtLeast(1)).coerceIn(80f, 1800f)
+        val effCurve = layer.effectiveCurve()
+        val radius = (1800f / abs(effCurve).coerceAtLeast(0.1f)).coerceIn(80f, 18000f)
         val path = sc.path
         path.reset()
         val arcRect = sc.rectF
-        if (layer.curve > 0) {
+        if (effCurve > 0f) {
             arcRect.set(-radius, -radius * 0.1f, radius, radius * 1.9f)
         } else {
             arcRect.set(-radius, -radius * 1.9f, radius, radius * 0.1f)
         }
-        val sweep = if (layer.curve > 0) 170f else -170f
-        val start = if (layer.curve > 0) -90f - sweep / 2f else 90f - sweep / 2f
+        val sweep = if (effCurve > 0f) 170f else -170f
+        val start = if (effCurve > 0f) -90f - sweep / 2f else 90f - sweep / 2f
 
         val flatLen = basePaint.measureText(flatText.ifEmpty { " " })
         val halfTheta = min(PI.toFloat() * 0.47f, (flatLen * 0.52f) / radius)
@@ -511,7 +512,7 @@ internal fun TextLayerRenderer.computeTextLayoutImpl(layer: TextLayer, basePaint
         val vertSafety = max(2f, layer.fontSize * 0.08f)
         val rawArcTop: Float
         val rawArcBot: Float
-        if (layer.curve > 0) {
+        if (effCurve > 0f) {
             rawArcTop = -radius * 0.1f + fm.ascent - vertSafety
             rawArcBot = radius * 0.9f - radius * cos(halfTheta) + fm.descent + vertSafety
         } else {

@@ -263,9 +263,15 @@ internal fun StageOverlayRenderer.drawSelectionOverlayImpl(
         radialArrowPaint.strokeWidth = 1.8f * invScale
         radialArrowPaint.color = if (activeRadialWidget == RadialWidgetHit.INSTANCES) Color.WHITE else radialWidgetActiveFillPaint.color
 
-        // 1. Instances widget (right side circle with crisp up/down double arrows)
+        // 1. Instances widget (right side vertical track + sliding circle with up/down arrows)
         val ix = wp.instancesX + RadialRepeatMath.INSTANCES_OFFSET_BASE * invScale
         val iy = wp.instancesY
+        val trackHalf = (wp.radius * 0.65f).coerceIn(38f, 110f)
+        radialGapPaint.strokeWidth = 1.4f * invScale
+        tempRadialDash2[0] = 4f * invScale
+        tempRadialDash2[1] = 4f * invScale
+        radialGapPaint.pathEffect = DashPathEffect(tempRadialDash2, 0f)
+        canvas.drawLine(ix, wp.cy - trackHalf, ix, wp.cy + trackHalf, radialGapPaint)
         val ir = 13f * invScale * if (activeRadialWidget == RadialWidgetHit.INSTANCES) 1.15f else 1f
         canvas.drawCircle(ix, iy, ir, if (activeRadialWidget == RadialWidgetHit.INSTANCES) radialWidgetActiveFillPaint else radialWidgetFillPaint)
         canvas.drawCircle(ix, iy, ir, radialWidgetStrokePaint)

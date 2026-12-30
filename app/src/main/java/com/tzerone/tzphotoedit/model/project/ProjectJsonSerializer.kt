@@ -137,6 +137,7 @@ internal fun ProjectState.toJsonImpl(): JSONObject {
                 lj.put("lSpace", l.letterSpacing.toDouble())
                 lj.put("lineSpace", l.lineSpacing.toDouble())
                 lj.put("curve", l.curve)
+                lj.put("curveDecimal", l.curveDecimal.toDouble())
                 lj.put("padL", l.paddingLeft.toDouble())
                 lj.put("padR", l.paddingRight.toDouble())
                 lj.put("fillType", l.fillType.name)

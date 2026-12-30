@@ -74,7 +74,7 @@ internal object TextLayerRenderer {
         val basePaint = sc.textPaint
         configureTextPaint(basePaint, context, layer, 255)
         val info = computeTextLayout(layer, basePaint, sc)
-        val geom = if (layer.curve == 0) getOrBuildTextVectorGeometry(layer, info, basePaint, sc) else null
+        val geom = if (layer.effectiveCurve() == 0f) getOrBuildTextVectorGeometry(layer, info, basePaint, sc) else null
         val contentL = if (geom != null && !geom.bounds.isEmpty) min(info.effLeft, geom.bounds.left) else info.effLeft
         val contentT = if (geom != null && !geom.bounds.isEmpty) min(info.effTop, geom.bounds.top) else info.effTop
         val contentR = if (geom != null && !geom.bounds.isEmpty) max(info.effLeft + info.effW, geom.bounds.right) else (info.effLeft + info.effW)
@@ -104,7 +104,7 @@ internal object TextLayerRenderer {
             append('|').append((layer.letterSpacing * 100f).roundToInt())
             append('|').append((layer.lineSpacing * 100f).roundToInt())
             append('|').append(layer.align).append('|').append(layer.width.roundToInt())
-            append('|').append(layer.curve)
+            append('|').append(layer.effectiveCurve())
             append('|').append(silW).append('x').append(silH)
         }
         val bmp = RenderPools.contourMaskCache.get(silKey)?.takeIf { !it.isRecycled } ?: run {
@@ -148,7 +148,7 @@ internal object TextLayerRenderer {
         val basePaint = sc.textPaint
         configureTextPaint(basePaint, context, layer, mainAlpha)
         val info = computeTextLayout(layer, basePaint, sc)
-        val geom = if (layer.curve == 0) getOrBuildTextVectorGeometry(layer, info, basePaint, sc) else null
+        val geom = if (layer.effectiveCurve() == 0f) getOrBuildTextVectorGeometry(layer, info, basePaint, sc) else null
         val tdPaint = sc.auxTextPaint
         configureTextPaint(tdPaint, context, layer, mainAlpha)
         if (gradient != null) {
@@ -170,7 +170,7 @@ internal object TextLayerRenderer {
         val basePaint = sc.textPaint
         configureTextPaint(basePaint, context, layer, 255)
         val info = computeTextLayout(layer, basePaint, sc)
-        val isCurved = layer.curve != 0
+        val isCurved = layer.effectiveCurve() != 0f
         val geom = if (!isCurved) getOrBuildTextVectorGeometry(layer, info, basePaint, sc) else null
         val gb = geom?.bounds
         var minL = if (gb != null && !gb.isEmpty) min(info.effLeft, gb.left) else info.effLeft
@@ -276,7 +276,7 @@ internal object TextLayerRenderer {
     }
 
     fun hasFallbackRuns(context: Context, layer: TextLayer, sc: RenderScratch): Boolean {
-        if (layer.curve != 0) return false
+        if (layer.effectiveCurve() != 0f) return false
         val basePaint = sc.textPaint
         configureTextPaint(basePaint, context, layer, 255)
         val info = computeTextLayout(layer, basePaint, sc)

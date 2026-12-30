@@ -380,20 +380,159 @@ internal fun ToolPanelHost.buildTextStyleToolUi(body: LinearLayout, sel: CanvasL
 
 internal fun ToolPanelHost.buildTextCurveToolUi(body: LinearLayout, sel: CanvasLayer?): Boolean {
     val tl = (getTargetLayers().firstOrNull { it is TextLayer } ?: sel) as? TextLayer ?: return true
+    var advanceMode = tl.curveDecimal != 0f
+
+    fun applyCurveFloat(value: Float) {
+        val clamped = value.coerceIn(-100f, 100f)
+        val intPart = kotlin.math.truncate(clamped).toInt()
+        val decPart = clamped - intPart.toFloat()
+        updateTargetLayersLive { cur ->
+            if (cur is TextLayer) {
+                TzPhotoEditRenderer.remeasureTextLayer(
+                    cur.copy(curve = intPart, curveDecimal = decPart),
+                    cur,
+                    context
+                )
+            } else cur
+        }
+    }
+
     buildPopupShell(
         body = body,
+        centerVertically = true,
         onReset = {
+            advanceMode = false
             updateTargetLayersLive { cur ->
-                if (cur is TextLayer) TzPhotoEditRenderer.remeasureTextLayer(cur.copy(curve = 0), cur, context) else cur
+                if (cur is TextLayer) {
+                    TzPhotoEditRenderer.remeasureTextLayer(cur.copy(curve = 0, curveDecimal = 0f), cur, context)
+                } else cur
             }
             refreshActiveTool()
         }
     ) { left ->
-        addTzPhotoEditSlider(left, "bending", -100, 100, tl.curve, { "${it}°" }) { v ->
-            updateTargetLayersLive { cur ->
-                if (cur is TextLayer) TzPhotoEditRenderer.remeasureTextLayer(cur.copy(curve = v), cur, context) else cur
+        val d = isDark()
+        left.clipChildren = false
+        left.clipToPadding = false
+        left.setPadding(dp(12), dp(6), dp(12), dp(6))
+
+        val sliderHost = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            clipChildren = false
+            clipToPadding = false
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(8) }
+        }
+
+        val modeRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+
+        fun styleModeBtn(tv: TextView, active: Boolean) {
+            val fill = if (active) {
+                if (d) Color.parseColor("#3A3A40") else Color.parseColor("#DCECE9")
+            } else {
+                if (d) Color.parseColor("#262628") else ThemeManager.panelSecondaryBg(false)
+            }
+            val stroke = if (active) {
+                if (d) Color.parseColor("#8A8A94") else Color.parseColor("#5FA399")
+            } else {
+                if (d) Color.parseColor("#37363B") else ThemeManager.borderColor(false)
+            }
+            val fg = if (active) {
+                if (d) Color.WHITE else ThemeManager.textPrimary(false)
+            } else {
+                ThemeManager.textSecondary(d)
+            }
+            tv.setTextColor(fg)
+            tv.typeface = if (active) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            tv.background = GradientDrawable().apply {
+                setColor(fill)
+                cornerRadius = dp(10).toFloat()
+                setStroke(dp(1), stroke)
             }
         }
+
+        lateinit var btnNormal: TextView
+        lateinit var btnAdvance: TextView
+
+        fun rebuildCurveSlider() {
+            sliderHost.removeAllViews()
+            val curLayer = (getTargetLayers().firstOrNull { it is TextLayer } ?: getSelectedLayer() ?: tl) as? TextLayer ?: tl
+            val eff = curLayer.effectiveCurve().coerceIn(-100f, 100f)
+            if (advanceMode) {
+                val curTenths = (eff * 10f).roundToInt().coerceIn(-1000, 1000)
+                addTzPhotoEditSlider(
+                    parent = sliderHost,
+                    label = "bending",
+                    min = -1000,
+                    max = 1000,
+                    current = curTenths,
+                    formatValue = { String.format(java.util.Locale.US, "%.1f°", it / 10f) }
+                ) { v ->
+                    applyCurveFloat(v / 10f)
+                }
+            } else {
+                val curInt = eff.roundToInt().coerceIn(-100, 100)
+                addTzPhotoEditSlider(
+                    parent = sliderHost,
+                    label = "bending",
+                    min = -100,
+                    max = 100,
+                    current = curInt,
+                    formatValue = { "${it}°" }
+                ) { v ->
+                    applyCurveFloat(v.toFloat())
+                }
+            }
+            styleModeBtn(btnNormal, !advanceMode)
+            styleModeBtn(btnAdvance, advanceMode)
+        }
+
+        btnNormal = TextView(context).apply {
+            text = "Normal"
+            textSize = 12.5f
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(0, dp(40), 1f).apply {
+                marginStart = 0
+                marginEnd = dp(4)
+            }
+            setOnClickListener {
+                if (advanceMode) {
+                    advanceMode = false
+                    val curLayer = (getTargetLayers().firstOrNull { it is TextLayer } ?: getSelectedLayer() ?: tl) as? TextLayer ?: tl
+                    val snapped = curLayer.effectiveCurve().roundToInt().toFloat()
+                    applyCurveFloat(snapped)
+                    rebuildCurveSlider()
+                }
+            }
+        }
+        btnAdvance = TextView(context).apply {
+            text = "Advance"
+            textSize = 12.5f
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(0, dp(40), 1f).apply {
+                marginStart = dp(4)
+                marginEnd = 0
+            }
+            setOnClickListener {
+                if (!advanceMode) {
+                    advanceMode = true
+                    rebuildCurveSlider()
+                }
+            }
+        }
+        modeRow.addView(btnNormal)
+        modeRow.addView(btnAdvance)
+        left.addView(sliderHost)
+        left.addView(modeRow)
+        rebuildCurveSlider()
     }
     return true
 }
@@ -508,8 +647,10 @@ internal fun ToolPanelHost.buildTextSpacingToolUi(body: LinearLayout, sel: Canva
             refreshActiveTool()
         }
     ) { left ->
-        // Clean unboxed layout with full circular +/- buttons (32dp) — zero clipping, balanced spacing, zero scroll
-        left.setPadding(dp(12), dp(6), dp(12), dp(6))
+        // Exact 104dp total height inside ~112dp sheet: ZERO vertical scroll, FULL 32dp circular +/- buttons, 4dp balanced gap
+        left.clipChildren = false
+        left.clipToPadding = false
+        left.setPadding(dp(12), dp(2), dp(12), dp(2))
         addTzPhotoEditSlider(left, "letter spacing", -30, 200, (tl.letterSpacing * 100f).roundToInt().coerceIn(-30, 200), { "$it" }) { v ->
             updateTargetLayersLive { cur ->
                 if (cur is TextLayer) TzPhotoEditRenderer.remeasureTextLayer(cur.copy(letterSpacing = v / 100f), cur, context) else cur
@@ -522,16 +663,25 @@ internal fun ToolPanelHost.buildTextSpacingToolUi(body: LinearLayout, sel: Canva
         }
         for (i in 0 until left.childCount) {
             val block = left.getChildAt(i) as? LinearLayout ?: continue
-            block.setPadding(0, dp(4), 0, dp(4))
+            block.clipChildren = false
+            block.clipToPadding = false
+            block.setPadding(0, 0, 0, 0)
             val bLp = block.layoutParams as? LinearLayout.LayoutParams
             if (bLp != null) {
                 bLp.topMargin = 0
-                bLp.bottomMargin = if (i == 0) dp(8) else 0
+                bLp.bottomMargin = if (i == 0) dp(4) else 0
                 block.layoutParams = bLp
             }
             if (block.childCount >= 1) {
                 val labelRow = block.getChildAt(0) as? LinearLayout
-                labelRow?.setPadding(dp(2), 0, dp(2), dp(2))
+                labelRow?.setPadding(dp(2), 0, dp(2), 0)
+                if (labelRow != null) {
+                    for (j in 0 until labelRow.childCount) {
+                        val tv = labelRow.getChildAt(j) as? TextView ?: continue
+                        tv.textSize = 11.5f
+                        tv.setPadding(tv.paddingLeft, 0, tv.paddingRight, 0)
+                    }
+                }
             }
             if (block.childCount >= 2) {
                 val sliderRow = block.getChildAt(1) as? LinearLayout
@@ -540,7 +690,7 @@ internal fun ToolPanelHost.buildTextSpacingToolUi(body: LinearLayout, sel: Canva
                     srLp.height = LinearLayout.LayoutParams.WRAP_CONTENT
                     sliderRow.layoutParams = srLp
                 }
-                sliderRow?.setPadding(0, dp(2), 0, dp(2))
+                sliderRow?.setPadding(0, 0, 0, 0)
                 sliderRow?.clipChildren = false
                 sliderRow?.clipToPadding = false
             }
@@ -1255,20 +1405,20 @@ internal fun ToolPanelHost.buildTextureToolUi(body: LinearLayout, sel: CanvasLay
         pickRow.addView(removeWrapper)
         pickImageSection.addView(pickRow)
 
-        // Recently used textures strip (shown only when history is non-empty)
-        val recentPaths = TextureHistoryStore.load(context)
+        // Recently used textures strip — Templates-style cards (max 5, auto-evict oldest, close button per item)
+        val recentPaths = TextureHistoryStore.load(context).take(5)
         if (recentPaths.isNotEmpty()) {
             val recentLabel = TextView(context).apply {
                 text = "Recent"
-                textSize = 11f
+                textSize = 11.5f
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(fgMuted)
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply {
-                    topMargin = dp(2)
-                    bottomMargin = dp(4)
+                    topMargin = dp(4)
+                    bottomMargin = dp(6)
                 }
             }
             pickImageSection.addView(recentLabel)
@@ -1285,14 +1435,14 @@ internal fun ToolPanelHost.buildTextureToolUi(body: LinearLayout, sel: CanvasLay
             }
             for (rp in recentPaths) {
                 val isCurrent = texEnabled && rp == lastAppliedPath
-                val tile = FrameLayout(context).apply {
-                    layoutParams = LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginEnd = dp(6) }
+                val cardWrap = FrameLayout(context).apply {
+                    layoutParams = LinearLayout.LayoutParams(dp(64), dp(68)).apply { marginEnd = dp(8) }
                     background = GradientDrawable().apply {
-                        cornerRadius = dp(8).toFloat()
-                        setColor(if (d) Color.parseColor("#2A2A2E") else Color.parseColor("#E2E8F0"))
+                        cornerRadius = dp(10).toFloat()
+                        setColor(if (d) Color.parseColor("#262628") else Color.parseColor("#F1F5F9"))
                         setStroke(
                             if (isCurrent) dp(2) else dp(1),
-                            if (isCurrent) (if (d) Color.parseColor("#A5F3FC") else Color.parseColor("#5FA399"))
+                            if (isCurrent) (if (d) Color.parseColor("#8A8A94") else Color.parseColor("#5FA399"))
                             else (if (d) Color.parseColor("#37363B") else ThemeManager.borderColor(false))
                         )
                     }
@@ -1310,14 +1460,40 @@ internal fun ToolPanelHost.buildTextureToolUi(body: LinearLayout, sel: CanvasLay
                     layoutParams = FrameLayout.LayoutParams(
                         FrameLayout.LayoutParams.MATCH_PARENT,
                         FrameLayout.LayoutParams.MATCH_PARENT
-                    ).apply { setMargins(dp(2), dp(2), dp(2), dp(2)) }
+                    ).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) }
                     scaleType = ImageView.ScaleType.CENTER_CROP
                     clipToOutline = true
+                    background = GradientDrawable().apply {
+                        cornerRadius = dp(8).toFloat()
+                        setColor(if (d) Color.parseColor("#1E1E22") else Color.parseColor("#E2E8F0"))
+                    }
                 }
-                tile.addView(iv)
-                recentRow.addView(tile)
+                val closeBtn = ImageView(context).apply {
+                    layoutParams = FrameLayout.LayoutParams(dp(18), dp(18), Gravity.TOP or Gravity.END).apply {
+                        topMargin = dp(2)
+                        marginEnd = dp(2)
+                    }
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        setColor(Color.argb(195, 24, 24, 28))
+                        setStroke(dp(1), Color.argb(120, 255, 255, 255))
+                    }
+                    setImageResource(R.drawable.ic_close)
+                    setColorFilter(Color.WHITE)
+                    setPadding(dp(3), dp(3), dp(3), dp(3))
+                    scaleType = ImageView.ScaleType.CENTER_INSIDE
+                    isClickable = true
+                    isFocusable = true
+                    setOnClickListener {
+                        TextureHistoryStore.remove(context, rp)
+                        refreshActiveTool()
+                    }
+                }
+                cardWrap.addView(iv)
+                cardWrap.addView(closeBtn)
+                recentRow.addView(cardWrap)
                 RenderCacheManager.ioExecutor.execute {
-                    val bmp = decodeTextureThumb(rp, 128)
+                    val bmp = decodeTextureThumb(rp, 160)
                     mainHandler.post {
                         if (bmp != null && !bmp.isRecycled) iv.setImageBitmap(bmp)
                     }
@@ -1631,213 +1807,8 @@ internal fun ToolPanelHost.buildTextureToolUi(body: LinearLayout, sel: CanvasLay
             }
         }
 
-        // Blend Mode row
-        makeMiniPillRow(
-            parent = controlsContainer,
-            title = "Blend Mode",
-            options = listOf(
-                "NORMAL" to "Normal",
-                "MULTIPLY" to "Multiply",
-                "SCREEN" to "Screen",
-                "OVERLAY" to "Overlay",
-                "DARKEN" to "Darken",
-                "LIGHTEN" to "Lighten",
-                "ADD" to "Add"
-            ),
-            selectedValue = texBlendMode,
-            scrollable = true
-        ) { v ->
-            texBlendMode = v
-            if (texEnabled && !lastAppliedPath.isNullOrBlank()) {
-                applyTextureLive(lastAppliedPath, null, enabled = true)
-            }
-        }
+        // Blend Mode, Color Adjustments, Shine / Gloss, and 3D Emboss removed for a clean Texture tool
 
-        // Collapsible Color Adjustments (keeps layout compact)
-        var adjExpanded = texBrightness != 0 || texContrast != 0 || texSaturation != 0
-        val adjHeader = TextView(context).apply {
-            text = if (adjExpanded) "Color Adjustments ▴" else "Color Adjustments ▾"
-            textSize = 11.5f
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
-            isClickable = true
-            isFocusable = true
-            background = cardPillDrawable(adjExpanded)
-            setTextColor(if (adjExpanded) Color.WHITE else fg)
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                dp(36)
-            ).apply {
-                topMargin = dp(8)
-                bottomMargin = dp(2)
-            }
-        }
-        val adjBox = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            visibility = if (adjExpanded) android.view.View.VISIBLE else android.view.View.GONE
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-        }
-        adjHeader.setOnClickListener {
-            adjExpanded = !adjExpanded
-            adjHeader.text = if (adjExpanded) "Color Adjustments ▴" else "Color Adjustments ▾"
-            adjHeader.background = cardPillDrawable(adjExpanded)
-            adjHeader.setTextColor(if (adjExpanded) Color.WHITE else fg)
-            adjBox.visibility = if (adjExpanded) android.view.View.VISIBLE else android.view.View.GONE
-        }
-        addTzPhotoEditSlider(
-            parent = adjBox,
-            label = "Brightness",
-            min = -100,
-            max = 100,
-            current = texBrightness,
-            formatValue = { if (it > 0) "+$it" else "$it" }
-        ) { v ->
-            texBrightness = v.coerceIn(-100, 100)
-            if (texEnabled && !lastAppliedPath.isNullOrBlank()) {
-                applyTextureLive(lastAppliedPath, null, enabled = true)
-            }
-        }
-        addTzPhotoEditSlider(
-            parent = adjBox,
-            label = "Contrast",
-            min = -100,
-            max = 100,
-            current = texContrast,
-            formatValue = { if (it > 0) "+$it" else "$it" }
-        ) { v ->
-            texContrast = v.coerceIn(-100, 100)
-            if (texEnabled && !lastAppliedPath.isNullOrBlank()) {
-                applyTextureLive(lastAppliedPath, null, enabled = true)
-            }
-        }
-        addTzPhotoEditSlider(
-            parent = adjBox,
-            label = "Saturation",
-            min = -100,
-            max = 100,
-            current = texSaturation,
-            formatValue = { if (it > 0) "+$it" else "$it" }
-        ) { v ->
-            texSaturation = v.coerceIn(-100, 100)
-            if (texEnabled && !lastAppliedPath.isNullOrBlank()) {
-                applyTextureLive(lastAppliedPath, null, enabled = true)
-            }
-        }
-        controlsContainer.addView(adjHeader)
-        controlsContainer.addView(adjBox)
-
-        // Shine / Gloss centered Enabled/Disabled toggle
-        val shineToggleRow = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            isClickable = true
-            isSoundEffectsEnabled = false
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                dp(36)
-            ).apply {
-                topMargin = dp(6)
-                bottomMargin = dp(2)
-            }
-            setPadding(dp(2), 0, dp(2), 0)
-        }
-        val shineLabelTv = TextView(context).apply {
-            text = if (shineEnabled) "Shine / Gloss · Enabled : " else "Shine / Gloss · Disabled : "
-            textSize = 13f
-            typeface = if (shineEnabled) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-            setTextColor(if (shineEnabled) ThemeManager.textPrimary(d) else ThemeManager.textSecondary(d))
-        }
-        val shineSliderBox = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            alpha = if (shineEnabled) 1f else 0.58f
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-        }
-        val shineSwitch = SwitchMaterial(context).apply {
-            isChecked = shineEnabled
-            minWidth = 0
-            minimumWidth = 0
-            minHeight = 0
-            minimumHeight = 0
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                dp(28)
-            )
-            ThemeManager.applySwitchTheme(this, d)
-            setOnCheckedChangeListener { _, isChecked ->
-                shineEnabled = isChecked
-                shineLabelTv.text = if (isChecked) "Shine / Gloss · Enabled : " else "Shine / Gloss · Disabled : "
-                shineLabelTv.typeface = if (isChecked) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-                shineLabelTv.setTextColor(if (isChecked) ThemeManager.textPrimary(d) else ThemeManager.textSecondary(d))
-                shineSliderBox.alpha = if (isChecked) 1f else 0.58f
-                if (texEnabled && (!lastAppliedPath.isNullOrBlank() || activePresetId != null)) {
-                    applyTextureLive(lastAppliedPath, null, enabled = true)
-                }
-            }
-        }
-        shineToggleRow.setOnClickListener { shineSwitch.isChecked = !shineSwitch.isChecked }
-        shineToggleRow.addView(shineLabelTv)
-        shineToggleRow.addView(shineSwitch)
-        controlsContainer.addView(shineToggleRow)
-
-        addTzPhotoEditSlider(
-            parent = shineSliderBox,
-            label = "Intensity",
-            min = 0,
-            max = 100,
-            current = shineStrength,
-            formatValue = { "$it%" }
-        ) { v ->
-            shineStrength = v.coerceIn(0, 100)
-            if (shineEnabled && texEnabled && (!lastAppliedPath.isNullOrBlank() || activePresetId != null)) {
-                applyTextureLive(lastAppliedPath, null, enabled = true)
-            }
-        }
-        controlsContainer.addView(shineSliderBox)
-
-        // Full-width centered 3D Emboss toggle button
-        val embossRow = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                topMargin = dp(8)
-                bottomMargin = dp(4)
-            }
-        }
-        val embossPill = TextView(context).apply {
-            text = if (embossOn) "3D Emboss: ON" else "3D Emboss: OFF"
-            textSize = 12.5f
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
-            isClickable = true
-            isFocusable = true
-            setPadding(dp(16), dp(10), dp(16), dp(10))
-            background = cardPillDrawable(embossOn)
-            setTextColor(if (embossOn) Color.WHITE else fg)
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                dp(40)
-            )
-            setOnClickListener {
-                embossOn = !embossOn
-                text = if (embossOn) "3D Emboss: ON" else "3D Emboss: OFF"
-                background = cardPillDrawable(embossOn)
-                setTextColor(if (embossOn) Color.WHITE else fg)
-                if (texEnabled && (!lastAppliedPath.isNullOrBlank() || activePresetId != null)) {
-                    applyTextureLive(lastAppliedPath, null, enabled = true)
-                }
-            }
-        }
-        embossRow.addView(embossPill)
-        controlsContainer.addView(embossRow)
     }
     return true
 }

@@ -498,3 +498,44 @@
   - Removed the forced `srLp.height = dp(30)` that clipped the top/bottom of the `32dp` circular `btnMinus` and `btnPlus` buttons.
   - Restored `sliderRow` height to `WRAP_CONTENT` with `dp(2)` vertical padding, `clipChildren = false`, `clipToPadding = false`, balanced `dp(6)` outer padding, and `dp(8)` gap between the two sliders so both controls render 100% round, symmetrical, unclipped, and vertically centered with zero scrolling.
 - Retains all v33–v48 updates intact (including `Color Palette` flush top 3 tabs, `Bezier` blank layer cleanup on Undo/Redo/Cancel/Confirm, `Mask` 8-point handles + directional sliders + live two-way auto-sync + single-click reset, `My Projects` `'Displayed'` blue highlight, and `Fonts` active tab blue highlight).
+
+## v50
+- **Text Spacing Exact Fit Math (`ui/tools/text/TextFormattingTools.kt`)**:
+  - Measured `optionExpandPanel` (`146dp` total minus ~`32dp` header = ~`112dp` usable ScrollView height).
+  - Replaced v49's `148dp` stack (which overflowed and scrolled) with an exact `~104dp` unboxed layout: `2dp` outer top/bottom padding, `0dp` block padding, compact `11.5sp` label rows (`0dp` vertical padding, ~`16dp` tall), `WRAP_CONTENT` `sliderRow` preserving full unclipped `32dp` circular `+/-` buttons (`clipChildren = false`, `clipToPadding = false`), and a balanced `4dp` gap between sliders. Zero vertical scroll, zero button clipping, zero boxy container.
+- Retains all v33–v49 updates intact.
+
+## v51
+- **Text Bending `Normal` | `Advance` Precision Mode (`TextFormattingTools.kt`, `LayerModels.kt`, `TextLayoutAndMeasure.kt`, `TextLayerRenderer.kt`, `TextToShapeConverter.kt`, `TextEffectsRenderPass.kt`, `RealisticShadowEngine.kt`, `FlatAndMaskedLayerRenderer.kt`, `LayerCachePlanner.kt`, `ProjectJsonSerializer.kt`, `ProjectJsonDeserializer.kt`)**:
+  - Added symmetrical **`Normal | Advance`** segmented mode toggle directly below the `bending` slider (using the app's neutral gray active highlight style, flush outer edges, `40dp` height, `10dp` corners).
+  - **`Normal` mode**: integer steps (`-100°..100°`, `±1°` on `-`/`+` buttons).
+  - **`Advance` mode**: true decimal precision (`-100.0°..100.0°`, **`±0.1°`** steps on `-`/`+` buttons and slider, formatted with 1 decimal place e.g. `12.3°`).
+  - Added non-breaking `curveDecimal: Float = 0f` + `effectiveCurve(): Float` on `TextLayer`, updated arc radius upper cap from `1800f` to `18000f` so fractional bends `0.1°..0.9°` render smoothly and distinctly, updated render cache keys & equality checks, and persisted `curveDecimal` in project JSON serialization/deserialization.
+- Retains all v33–v50 updates intact.
+
+## v52
+- **Texture Tool Cleanup & Recent Textures Upgrade (`TextureHistoryStore.kt`, `TextFormattingTools.kt`)**:
+  - Removed the four unnecessary sections from `buildTextureToolUi`: **Blend Mode**, **Color Adjustments**, **Shine / Gloss**, and **3D Emboss**.
+  - Capped `TextureHistoryStore.MAX_ITEMS` at **`5`** (and added auto-pruning to 5 on load) so older items automatically drop once 5 recent textures are stored.
+  - Redesigned the **Recent** texture strip with larger, symmetrical Templates-style cards (`64×68dp`, `10dp` corners, `8dp` spacing, neutral active border) and a circular **`×` close button** on every card wired to `TextureHistoryStore.remove(context, rp)`.
+- Retains all v33–v51 updates intact (including Text Bending `Normal | Advance` `0.1°` mode, Text Spacing exact `104dp` zero-scroll unclipped layout, Bezier blank layer fix, Color Palette flush top 3 tabs, Mask 8-point auto-sync & reset, Fonts blue active tabs, and My Projects `'Displayed'` blue highlight).
+
+## v53
+- **Pathfinder Visibility on Single Shape (`ui/BottomStripController.kt`)**:
+  - Updated both `shape_boolean` strip actions (lines 704 and 910) from `!isMulti` to `isMulti` so **Pathfinder** is hidden when a single shape is selected and appears only when 2+ shapes are selected (keeping `ToolsModifierStore` canonical list and unit tests untouched).
+- **Rotate Copy (Radial Repeat) Live Vertical Sliding Handle (`RadialRepeatMath.kt`, `SelectionAndHandleOverlays.kt`)**:
+  - Upgraded the right-side `(↕)` Instances handle from a static `cy` position to a dynamic **Adobe Illustrator-style vertical slider** along the right edge (`cy + (0.5f - sqrt((n-2)/70f)) * trackHalf * 2f`), sliding smoothly UP as copies increase and DOWN as copies decrease.
+  - Added a subtle dashed vertical track line behind the `(↕)` handle so its travel range is immediately clear and professional.
+- Retains all v33–v52 updates intact.
+
+## v54
+- **Rotate Copy Vertical Quantity Handle Track Consistency (`WarpCutoutAndArtboardOverlays.kt`)**:
+  - Confirmed the right-side `(↕)` handle strictly controls **copy count / quantity (`instances`, `2..72`)** — dragging UP increases copies, dragging DOWN decreases copies, and the handle slides vertically along the dashed track in both single-select and multi-select modes (added matching vertical track line to `WarpCutoutAndArtboardOverlays.kt`).
+- Retains all v33–v53 updates intact (including Pathfinder hidden on single-shape selection, Texture max-5 Recent cards with close buttons & 4 sections removed, Text Bending `Normal | Advance` `0.1°` mode, Text Spacing exact `104dp` zero-scroll unclipped layout, Bezier blank layer fix, Color Palette flush top 3 tabs, Mask 8-point auto-sync & reset, Fonts blue active tabs, and My Projects `'Displayed'` blue highlight).
+
+## v55
+- **3D Image / 3D Shape / 3D Text / 3D Shadow Resize & Zoom Smoothness Fix**:
+  - Replaced hardcoded `stride = 1` in all four 3D extrusion renderers (`ImageLayerRenderer.kt`, `ShapeAndVectorRenderer.kt`, `TextEffectsRenderPass.kt`, `TzPhotoEditRenderer.kt`) with adaptive stride `(depth / 18).coerceIn(2, 4)` during `isInteractiveDrag` or `isViewportZooming` (keeping full `stride = 1` quality when idle or exporting).
+  - Updated `ThreeDShadowRenderer.kt` to use fast `420f` working resolution during **both** `isInteractiveDrag` **and** `isViewportZooming` (previously pinch-zooming regenerated `1440px` 3D shadows on every frame).
+  - Updated `FlatAndMaskedLayerRenderer.kt` to skip heavy async cache rebuilds while `isViewportZooming` is active.
+- Retains all v33–v54 updates intact (including Rotate Copy vertical quantity handle sliding smoothly along dashed track in single & multi-select, Pathfinder hidden on single shape, Texture max-5 Recent cards with close buttons & 4 sections removed, Text Bending `Normal | Advance` `0.1°` mode, Text Spacing exact `104dp` zero-scroll unclipped layout, Bezier blank layer fix, Color Palette flush top 3 tabs, Mask 8-point auto-sync & reset, Fonts blue active tabs, and My Projects `'Displayed'` blue highlight).

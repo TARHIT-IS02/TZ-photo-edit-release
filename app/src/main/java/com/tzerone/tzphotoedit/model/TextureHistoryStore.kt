@@ -12,7 +12,7 @@ import java.io.File
 object TextureHistoryStore {
     private const val PREFS_NAME = "tz_texture_history"
     private const val KEY_PATHS = "recent_paths"
-    private const val MAX_ITEMS = 12
+    private const val MAX_ITEMS = 5
 
     fun record(context: Context, path: String?) {
         val cleaned = path?.trim().orEmpty()
@@ -41,6 +41,10 @@ object TextureHistoryStore {
             } else {
                 pruned = true
             }
+        }
+        while (valid.size > MAX_ITEMS) {
+            valid.removeAt(valid.lastIndex)
+            pruned = true
         }
         if (pruned) {
             val arr = JSONArray()

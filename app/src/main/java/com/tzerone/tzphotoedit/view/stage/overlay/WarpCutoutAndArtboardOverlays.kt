@@ -338,6 +338,12 @@ internal fun StageOverlayRenderer.drawMultiSelectionOverlayImpl(
         radialArrowPaint.color = if (instActive) Color.WHITE else radialWidgetActiveFillPaint.color
         val ix = wp.instancesX + com.tzerone.tzphotoedit.engine.RadialRepeatMath.INSTANCES_OFFSET_BASE * invScale
         val iy = wp.instancesY
+        val trackHalf = (wp.radius * 0.65f).coerceIn(38f, 110f)
+        radialGapPaint.strokeWidth = 1.4f * invScale
+        tempRadialDash2[0] = 4f * invScale
+        tempRadialDash2[1] = 4f * invScale
+        radialGapPaint.pathEffect = DashPathEffect(tempRadialDash2, 0f)
+        canvas.drawLine(ix, wp.cy - trackHalf, ix, wp.cy + trackHalf, radialGapPaint)
         val ir = 13f * invScale * if (instActive) 1.15f else 1f
         canvas.drawCircle(ix, iy, ir, if (instActive) radialWidgetActiveFillPaint else radialWidgetFillPaint)
         canvas.drawCircle(ix, iy, ir, radialWidgetStrokePaint)

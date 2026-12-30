@@ -118,18 +118,19 @@ object TextToShapeConverter {
         val candidates = ArrayList<GlyphCandidate>(layer.text.length.coerceAtLeast(4))
         var globalWordIdx = 0
 
-        if (layer.curve != 0) {
+        val effCurve = layer.effectiveCurve()
+        if (effCurve != 0f) {
             val flatText = layer.text.replace("\n", " ")
             if (flatText.isNotBlank()) {
-                val radius = (1800f / abs(layer.curve).coerceAtLeast(1)).coerceIn(80f, 1800f)
+                val radius = (1800f / abs(effCurve).coerceAtLeast(0.1f)).coerceIn(80f, 18000f)
                 val arcPath = Path()
-                val arcRect = if (layer.curve > 0) {
+                val arcRect = if (effCurve > 0f) {
                     RectF(-radius, -radius * 0.1f, radius, radius * 1.9f)
                 } else {
                     RectF(-radius, -radius * 1.9f, radius, radius * 0.1f)
                 }
-                val sweep = if (layer.curve > 0) 170f else -170f
-                val startDeg = if (layer.curve > 0) -90f - sweep / 2f else 90f - sweep / 2f
+                val sweep = if (effCurve > 0f) 170f else -170f
+                val startDeg = if (effCurve > 0f) -90f - sweep / 2f else 90f - sweep / 2f
                 arcPath.addArc(arcRect, startDeg, sweep)
 
                 val pmArc = PathMeasure(arcPath, false)

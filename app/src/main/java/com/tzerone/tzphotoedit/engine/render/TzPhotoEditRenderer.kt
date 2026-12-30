@@ -559,7 +559,8 @@ object TzPhotoEditRenderer {
             }
 
             if (tdConfig != null && tdConfig.enabled && tdConfig.depth > 0) {
-                val stride = 1
+                val isFastMotion = RenderPools.exportRenderMaxDim.get() == null && (RenderCacheManager.isInteractiveDrag || RenderCacheManager.isViewportZooming)
+                val stride = if (isFastMotion) (tdConfig.depth / 18).coerceIn(2, 4) else 1
                 val slices = ThreeDProjectionMath.computeExtrusionSlices(
                     depth = tdConfig.depth,
                     angleDeg = tdConfig.angle,

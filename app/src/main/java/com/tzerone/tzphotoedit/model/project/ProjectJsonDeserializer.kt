@@ -109,6 +109,7 @@ internal fun ProjectState.Companion.fromJsonImpl(obj: JSONObject): ProjectState 
                         letterSpacing = lj.optDouble("lSpace", 0.0).toFloat(),
                         lineSpacing = lj.optDouble("lineSpace", 1.15).toFloat(),
                         curve = lj.optInt("curve", 0),
+                        curveDecimal = lj.optDouble("curveDecimal", 0.0).toFloat(),
                         paddingLeft = lj.optDouble("padL", 12.0).toFloat(),
                         paddingRight = lj.optDouble("padR", 12.0).toFloat(),
                         fillType = runCatching { FillType.valueOf(lj.optString("fillType", "COLOR")) }.getOrDefault(FillType.COLOR),

@@ -128,9 +128,12 @@ object RadialRepeatMath {
         val end = start + sweep
         val degToRad = PI / 180.0
 
-        // Instances handle sits cleanly on the right side of the bounding box (like Illustrator)
+        // Instances handle slides smoothly vertically along the right side track (Adobe Illustrator-style)
+        // More copies slide UP, fewer copies slide DOWN (sqrt curve gives crisp feel across 2..72).
         val instX = max(box.right, cx + r)
-        val instY = cy
+        val instTrackHalf = (r * 0.65f).coerceIn(38f, 110f)
+        val instFrac = kotlin.math.sqrt(((cfg.normalizedInstances() - 2).coerceAtLeast(0)) / 70f).coerceIn(0f, 1f)
+        val instY = cy + (0.5f - instFrac) * (instTrackHalf * 2f)
 
         // Radius handle sits on the orbit ring at top-right (-45°) or top (-90°);
         // keep it clearly separated from sweep handles at bottom (90°).

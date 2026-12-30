@@ -95,7 +95,7 @@ internal fun TzPhotoEditRenderer.renderFlatOrCachedContentImpl(
             val fbH = fb?.normalizedLayer?.height ?: 0f
             val fbNorm = fb?.normalizedLayer
             val textCurveMatches = if (layer is TextLayer && fbNorm is TextLayer) {
-                fbNorm.curve == layer.curve
+                fbNorm.effectiveCurve() == layer.effectiveCurve()
             } else true
             val textAspectOk = if (layer is TextLayer && fb != null && fbW > 0.5f && fbH > 0.5f) {
                 val curAsp = norm.width.coerceAtLeast(0.5f) / norm.height.coerceAtLeast(0.5f)
@@ -169,7 +169,7 @@ internal fun TzPhotoEditRenderer.renderFlatOrCachedContentImpl(
             }
             if (needUpgrade && initial != null) {
                 RenderCacheManager.submitAsyncTask("layer_settle|$cacheKey|$desiredMaxDim") {
-                    if (RenderCacheManager.isInteractiveDrag) return@submitAsyncTask
+                    if (RenderCacheManager.isInteractiveDrag || RenderCacheManager.isViewportZooming) return@submitAsyncTask
                     bakeLayerBitmap(context, norm, targetMaxDim = desiredMaxDim, isInteractivePreview = false)?.let { full ->
                         val latest = RenderPools.layerRenderCache.get(cacheKey)
                         if (latest == null || latest.normalizedLayer == norm) {
