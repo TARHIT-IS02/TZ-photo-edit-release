@@ -112,7 +112,8 @@ internal fun ToolPanelHost.populateColorPaletteTool(
         // Uncluttered single-row pinned header: ONLY the 3 main mode tabs (Colors | Gradients | Harmony)
         val headerBar = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(6), dp(12), dp(2))
+            // Zero horizontal padding when pinned inside `left` (which already applies dp(12) left/right)
+            setPadding(0, dp(2), 0, dp(2))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -980,8 +981,10 @@ internal fun ToolPanelHost.populateColorPaletteTool(
         val parentScroll = left.parent as? ScrollView
         val parentLeftPane = parentScroll?.parent as? LinearLayout
         if (parentLeftPane != null && parentLeftPane.orientation == LinearLayout.VERTICAL) {
+            headerBar.setPadding(dp(12), dp(6), dp(12), dp(2))
             parentLeftPane.addView(headerBar, 0)
         } else {
+            headerBar.setPadding(0, dp(2), 0, dp(2))
             pinHeaderRow(left, headerBar)
         }
         left.addView(contentHost)

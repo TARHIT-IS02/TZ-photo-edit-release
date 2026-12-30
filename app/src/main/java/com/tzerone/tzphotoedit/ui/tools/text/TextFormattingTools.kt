@@ -508,35 +508,20 @@ internal fun ToolPanelHost.buildTextSpacingToolUi(body: LinearLayout, sel: Canva
             refreshActiveTool()
         }
     ) { left ->
-        val d = isDark()
-        // Compact symmetrical single-card layout so both sliders always fit with zero vertical scroll
+        // Original plain (unboxed) layout tightened so both sliders fit with zero vertical scroll
         left.setPadding(dp(12), dp(2), dp(12), dp(2))
-        val spacingCard = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            background = GradientDrawable().apply {
-                setColor(ThemeManager.panelSecondaryBg(d))
-                cornerRadius = dp(14).toFloat()
-                setStroke(dp(1), ThemeManager.borderColor(d))
-            }
-            setPadding(dp(12), dp(6), dp(12), dp(6))
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-        }
-        addTzPhotoEditSlider(spacingCard, "letter spacing", -30, 200, (tl.letterSpacing * 100f).roundToInt().coerceIn(-30, 200), { "$it" }) { v ->
+        addTzPhotoEditSlider(left, "letter spacing", -30, 200, (tl.letterSpacing * 100f).roundToInt().coerceIn(-30, 200), { "$it" }) { v ->
             updateTargetLayersLive { cur ->
                 if (cur is TextLayer) TzPhotoEditRenderer.remeasureTextLayer(cur.copy(letterSpacing = v / 100f), cur, context) else cur
             }
         }
-        addTzPhotoEditSlider(spacingCard, "line spacing", 40, 400, (tl.lineSpacing * 100f).roundToInt().coerceIn(40, 400), { "$it" }) { v ->
+        addTzPhotoEditSlider(left, "line spacing", 40, 400, (tl.lineSpacing * 100f).roundToInt().coerceIn(40, 400), { "$it" }) { v ->
             updateTargetLayersLive { cur ->
                 if (cur is TextLayer) TzPhotoEditRenderer.remeasureTextLayer(cur.copy(lineSpacing = v / 100f), cur, context) else cur
             }
         }
-        // Tighten internal slider block padding & row heights so total card height stays ~96dp (no vertical scroll)
-        for (i in 0 until spacingCard.childCount) {
-            val block = spacingCard.getChildAt(i) as? LinearLayout ?: continue
+        for (i in 0 until left.childCount) {
+            val block = left.getChildAt(i) as? LinearLayout ?: continue
             block.setPadding(0, dp(1), 0, dp(1))
             val bLp = block.layoutParams as? LinearLayout.LayoutParams
             if (bLp != null) {
@@ -562,7 +547,6 @@ internal fun ToolPanelHost.buildTextSpacingToolUi(body: LinearLayout, sel: Canva
                 }
             }
         }
-        left.addView(spacingCard)
     }
     return true
 }

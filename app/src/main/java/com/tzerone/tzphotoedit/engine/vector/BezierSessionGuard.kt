@@ -26,4 +26,12 @@ object BezierSessionGuard {
             layers = currentProject.layers.filterNot { it.id == bezierLayerId }
         )
     }
+
+    /** Removes any orphaned/blank Bezier layers (< 2 anchor points) that would render invisible. */
+    fun stripEmptyBezierLayers(project: ProjectState): ProjectState {
+        val cleaned = project.layers.filterNot {
+            it is com.tzerone.tzphotoedit.model.BezierLayer && it.anchors.size < 2
+        }
+        return if (cleaned.size == project.layers.size) project else project.copy(layers = cleaned)
+    }
 }

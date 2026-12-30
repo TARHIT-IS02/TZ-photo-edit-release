@@ -482,3 +482,13 @@
   - Wrapped both `letter spacing` and `line spacing` sliders inside a single compact, symmetrical boxy card (`14dp` corners, `1dp` border, `12dp`/`6dp` padding) matching the 3D Shadow card style.
   - Tightened internal slider block vertical padding (`1dp`), label row text (`11.5sp`, `0dp` vertical padding), and `sliderRow` height (`30dp`) so both sliders sit visibly together (~96dp total card height) without needing any vertical scrolling.
 - Retains all v33–v46 updates intact (including `My Projects` `'Displayed'` blue highlight, `Fonts` active tab blue highlight, `Color Palette` flush equal-width top 3 tabs, and `Mask` 8-point handles + directional sliders + live two-way auto-sync + single-click full reset).
+
+## v48
+- **Text Spacing Unboxed Zero-Scroll Layout (`ui/tools/text/TextFormattingTools.kt`)**:
+  - Removed the unwanted boxy card wrapper added in v47 and restored the original plain slider layout directly inside `left`, keeping compact vertical spacing (`1dp` padding, `11.5sp` labels, `30dp` slider rows) so both sliders fit with zero vertical scrolling.
+- **Color Palette Top 3 Tab Laser-Flush Fix (`ui/tools/ColorPaletteTools.kt`)**:
+  - Root-cause fix: `pinHeaderRow(left, headerBar)` runs inside `buildLeft` before `scroll.addView(left)`, placing `headerBar` inside `left` which already had `dp(12)` horizontal padding. Removing the duplicate `dp(12)` horizontal padding on `headerBar` when placed inside `left` eliminates the `24dp` double-inset so `Colors | Gradients | Harmony` align `0.0dp` laser-flush edge-to-edge with the boxy section cards below.
+- **Bezier Tool Blank Layer Bug Fix on Undo/Redo/Cancel/Confirm (`BezierSessionGuard.kt`, `OptionExpandCommitCancel.kt`, `MainActivityStageAndBars.kt`)**:
+  - Added `BezierSessionGuard.stripEmptyBezierLayers(project)` to remove orphaned/blank `BezierLayer` entries with `< 2` anchors.
+  - Wired cleanup into both `discardOrFinishForExternalAction` and `confirmTool` for `bezier_edit`, as well as after `history.undo` / `history.redo` in `MainActivityStageAndBars.kt`, so Undo/Redo/Cancel/Confirm can never leave behind a blank invisible Bezier layer.
+- Retains all v33–v47 updates intact.

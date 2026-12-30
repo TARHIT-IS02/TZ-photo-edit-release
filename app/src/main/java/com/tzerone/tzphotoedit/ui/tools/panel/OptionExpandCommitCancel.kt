@@ -37,12 +37,18 @@ internal fun OptionExpandController.discardOrFinishForExternalActionImpl(commitL
             anchorCount = curBez.anchors.size
         )
         if (discardEmpty) {
-            val restored = BezierSessionGuard.resolveDiscardedProject(getProject(), snapshotBeforeEdit, curBez.id)
+            val restored = BezierSessionGuard.stripEmptyBezierLayers(
+                BezierSessionGuard.resolveDiscardedProject(getProject(), snapshotBeforeEdit, curBez.id)
+            )
             updateProjectLive(restored)
             onRestoreSelection(prevSel)
         } else if (commitLiveEdits) {
-            val prev = snapshotBeforeEdit
-            if (prev != null && prev != getProject()) {
+            val cleaned = BezierSessionGuard.stripEmptyBezierLayers(getProject())
+            if (cleaned !== getProject()) {
+                updateProjectLive(cleaned)
+            }
+            val prev = snapshotBeforeEdit?.let { BezierSessionGuard.stripEmptyBezierLayers(it) }
+            if (prev != null && prev != cleaned) {
                 pushHistory(prev)
             }
         } else {
@@ -481,13 +487,19 @@ internal fun OptionExpandController.commitCurrentToolImpl() {
             anchorCount = curBez.anchors.size
         )
         if (discardEmpty) {
-            val restored = BezierSessionGuard.resolveDiscardedProject(getProject(), snapshotBeforeEdit, curBez.id)
+            val restored = BezierSessionGuard.stripEmptyBezierLayers(
+                BezierSessionGuard.resolveDiscardedProject(getProject(), snapshotBeforeEdit, curBez.id)
+            )
             updateProjectLive(restored)
             canvasStage.toolMode = CanvasStageView.StageToolMode.NORMAL
             onRestoreSelection(prevSel)
         } else {
-            val prev = snapshotBeforeEdit
-            if (prev != null && prev != getProject()) {
+            val cleaned = BezierSessionGuard.stripEmptyBezierLayers(getProject())
+            if (cleaned !== getProject()) {
+                updateProjectLive(cleaned)
+            }
+            val prev = snapshotBeforeEdit?.let { BezierSessionGuard.stripEmptyBezierLayers(it) }
+            if (prev != null && prev != cleaned) {
                 pushHistory(prev)
             }
         }

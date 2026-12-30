@@ -479,7 +479,7 @@ internal fun MainActivity.setupTopBarImpl() {
             if (projectChanged) {
                 TzPhotoEditRenderer.clearCache()
             }
-            project = prev
+            project = com.tzerone.tzphotoedit.engine.BezierSessionGuard.stripEmptyBezierLayers(prev)
             if (project.layers.none { it.id == selectedLayerId }) {
                 selectedLayerId = project.layers.lastOrNull()?.id
             }
@@ -537,7 +537,7 @@ internal fun MainActivity.setupTopBarImpl() {
             if (projectChanged) {
                 TzPhotoEditRenderer.clearCache()
             }
-            project = next
+            project = com.tzerone.tzphotoedit.engine.BezierSessionGuard.stripEmptyBezierLayers(next)
             if (project.layers.none { it.id == selectedLayerId }) {
                 selectedLayerId = project.layers.lastOrNull()?.id
             }
