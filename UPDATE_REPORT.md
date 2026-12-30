@@ -492,3 +492,9 @@
   - Added `BezierSessionGuard.stripEmptyBezierLayers(project)` to remove orphaned/blank `BezierLayer` entries with `< 2` anchors.
   - Wired cleanup into both `discardOrFinishForExternalAction` and `confirmTool` for `bezier_edit`, as well as after `history.undo` / `history.redo` in `MainActivityStageAndBars.kt`, so Undo/Redo/Cancel/Confirm can never leave behind a blank invisible Bezier layer.
 - Retains all v33–v47 updates intact.
+
+## v49
+- **Text Spacing Circular `+/-` Button Clipping Fix (`ui/tools/text/TextFormattingTools.kt`)**:
+  - Removed the forced `srLp.height = dp(30)` that clipped the top/bottom of the `32dp` circular `btnMinus` and `btnPlus` buttons.
+  - Restored `sliderRow` height to `WRAP_CONTENT` with `dp(2)` vertical padding, `clipChildren = false`, `clipToPadding = false`, balanced `dp(6)` outer padding, and `dp(8)` gap between the two sliders so both controls render 100% round, symmetrical, unclipped, and vertically centered with zero scrolling.
+- Retains all v33–v48 updates intact (including `Color Palette` flush top 3 tabs, `Bezier` blank layer cleanup on Undo/Redo/Cancel/Confirm, `Mask` 8-point handles + directional sliders + live two-way auto-sync + single-click reset, `My Projects` `'Displayed'` blue highlight, and `Fonts` active tab blue highlight).

@@ -508,8 +508,8 @@ internal fun ToolPanelHost.buildTextSpacingToolUi(body: LinearLayout, sel: Canva
             refreshActiveTool()
         }
     ) { left ->
-        // Original plain (unboxed) layout tightened so both sliders fit with zero vertical scroll
-        left.setPadding(dp(12), dp(2), dp(12), dp(2))
+        // Clean unboxed layout with full circular +/- buttons (32dp) — zero clipping, balanced spacing, zero scroll
+        left.setPadding(dp(12), dp(6), dp(12), dp(6))
         addTzPhotoEditSlider(left, "letter spacing", -30, 200, (tl.letterSpacing * 100f).roundToInt().coerceIn(-30, 200), { "$it" }) { v ->
             updateTargetLayersLive { cur ->
                 if (cur is TextLayer) TzPhotoEditRenderer.remeasureTextLayer(cur.copy(letterSpacing = v / 100f), cur, context) else cur
@@ -522,29 +522,27 @@ internal fun ToolPanelHost.buildTextSpacingToolUi(body: LinearLayout, sel: Canva
         }
         for (i in 0 until left.childCount) {
             val block = left.getChildAt(i) as? LinearLayout ?: continue
-            block.setPadding(0, dp(1), 0, dp(1))
+            block.setPadding(0, dp(4), 0, dp(4))
             val bLp = block.layoutParams as? LinearLayout.LayoutParams
             if (bLp != null) {
                 bLp.topMargin = 0
-                bLp.bottomMargin = if (i == 0) dp(4) else 0
+                bLp.bottomMargin = if (i == 0) dp(8) else 0
                 block.layoutParams = bLp
             }
             if (block.childCount >= 1) {
                 val labelRow = block.getChildAt(0) as? LinearLayout
-                labelRow?.setPadding(dp(2), 0, dp(2), 0)
-                if (labelRow != null) {
-                    for (j in 0 until labelRow.childCount) {
-                        (labelRow.getChildAt(j) as? TextView)?.textSize = 11.5f
-                    }
-                }
+                labelRow?.setPadding(dp(2), 0, dp(2), dp(2))
             }
             if (block.childCount >= 2) {
                 val sliderRow = block.getChildAt(1) as? LinearLayout
                 val srLp = sliderRow?.layoutParams as? LinearLayout.LayoutParams
                 if (srLp != null) {
-                    srLp.height = dp(30)
+                    srLp.height = LinearLayout.LayoutParams.WRAP_CONTENT
                     sliderRow.layoutParams = srLp
                 }
+                sliderRow?.setPadding(0, dp(2), 0, dp(2))
+                sliderRow?.clipChildren = false
+                sliderRow?.clipToPadding = false
             }
         }
     }
